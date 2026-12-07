@@ -90,4 +90,4 @@ devvit, devvit-web, react, typescript, canvas, hono, redis, vite
 - App: https://developers.reddit.com/apps/seance-seating
 - Demo post: https://www.reddit.com/r/seance_seating_dev/comments/1yfh5e0/wisp_weaver_night_1_monday_7_december_blood_moon/
 - Repo: https://github.com/KayraYavuz/wisp-weaver
-- Video: TODO
+- Video: https://youtu.be/k7jkcPeIkCs

@@ -6,6 +6,8 @@ Wisp Weaver is a 60-second, one-gesture arcade game built on [Devvit Web](https:
 
 - **App:** `developers.reddit.com/apps/seance-seating` (the app's original slug; the game is called Wisp Weaver)
 - **Built for:** Reddit's *Game of the Day* hackathon (December 2026)
+- **Demo video:** https://youtu.be/k7jkcPeIkCs
+- **Play:** https://www.reddit.com/r/seance_seating_dev/comments/1yfh5e0/wisp_weaver_night_1_monday_7_december_blood_moon/
 
 ---
 
