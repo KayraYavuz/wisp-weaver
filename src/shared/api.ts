@@ -1,21 +1,21 @@
 export type Stats = {
   streak: number;
-  best: number;
+  best: number; // longest streak
   played: number;
-  lastSolved: string | null;
+  bestScore: number;
+  lastPlayed: string | null;
 };
 
 export type TodayResult = {
-  timeMs: number;
-  moves: number;
-  rank: number; // 1-based
+  score: number;
+  caught: number;
+  bestCombo: number;
+  kindredLoops: number;
+  rank: number; // 1-based, by score
   commented: boolean;
 };
 
-export type LeaderEntry = {
-  username: string;
-  timeMs: number;
-};
+export type LeaderEntry = { username: string; score: number };
 
 export type StateResponse = {
   type: 'state';
@@ -23,15 +23,16 @@ export type StateResponse = {
   username: string | null;
   stats: Stats;
   today: TodayResult | null;
-  solvers: number;
+  players: number;
   leaders: LeaderEntry[];
 };
 
-export type SolveRequest = {
+export type ScoreRequest = {
   date: string;
-  seating: string[];
-  timeMs: number;
-  moves: number;
+  score: number;
+  caught: number;
+  bestCombo: number;
+  kindredLoops: number;
 };
 
 export type CommentResponse = { type: 'comment'; ok: boolean; message: string };

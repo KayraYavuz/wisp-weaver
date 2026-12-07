@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import { redis } from '@devvit/web/server';
 import { createPost } from '../core/post';
-import { utcDate } from '../../shared/puzzle';
+import { utcDate } from '../../shared/night';
 
 export const scheduler = new Hono();
 

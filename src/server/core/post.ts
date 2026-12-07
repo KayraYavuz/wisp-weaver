@@ -1,14 +1,14 @@
 import { reddit } from '@devvit/web/server';
-import { generatePuzzle, utcDate } from '../../shared/puzzle';
+import { generateNight, utcDate } from '../../shared/night';
 import { prettyDate } from '../../shared/format';
 
 export const createPost = async () => {
   const date = utcDate();
-  const p = generatePuzzle(date);
+  const night = generateNight(date);
   return await reddit.submitCustomPost({
-    title: `Séance Seating · Table No. ${p.number} · ${prettyDate(date)} (${p.guests.length} guests)`,
+    title: `Wisp Weaver · Night ${night.number} · ${prettyDate(date)} · ${night.omen.name}`,
     textFallback: {
-      text: `Today's séance: seat ${p.guests.length} guests around the Medium's table so every clue holds. Open on new Reddit or the app to play.`,
+      text: `Tonight's séance: loop the drifting wisps before the candle burns down. Omen: ${night.omen.text} Open on new Reddit or the app to play.`,
     },
   });
 };

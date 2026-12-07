@@ -20,8 +20,8 @@
   "menu": {
     "items": [
       {
-        "label": "Séance Seating: open today's table",
-        "description": "Create a post for today's puzzle",
+        "label": "Wisp Weaver: open tonight's séance",
+        "description": "Create a post for tonight's Wisp Weaver round",
         "location": "subreddit",
         "forUserType": "moderator",
         "endpoint": "/internal/menu/post-create"
