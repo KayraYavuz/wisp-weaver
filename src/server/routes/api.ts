@@ -103,6 +103,16 @@ const setStreakFlair = async (username: string, streak: number, bestScore: numbe
   }
 };
 
+/** Tonight's community total. Rebuilt from saved results if the counter is missing (e.g. runs from before it existed). */
+const readCircle = async (date: string): Promise<number> => {
+  const raw = await redis.get(circleKey(date));
+  if (raw !== undefined) return Number(raw);
+  const results = await redis.hGetAll(resultKey(date));
+  const total = Object.values(results).reduce((sum, r) => sum + ((JSON.parse(r) as StoredResult).caught || 0), 0);
+  if (total > 0) await redis.set(circleKey(date), String(total));
+  return total;
+};
+
 const buildState = async (date: string): Promise<StateResponse> => {
   const username = (await reddit.getCurrentUsername()) ?? null;
   const [stats, today, players, leaders, circle] = await Promise.all([
@@ -110,9 +120,9 @@ const buildState = async (date: string): Promise<StateResponse> => {
     readToday(date, username),
     redis.zCard(lbKey(date)),
     readLeaders(date),
-    redis.get(circleKey(date)),
+    readCircle(date),
   ]);
-  return { type: 'state', date, username, stats, today, players, leaders, circle: Number(circle ?? 0) };
+  return { type: 'state', date, username, stats, today, players, leaders, circle };
 };
 
 const fail = (message: string): ErrorResponse => ({ status: 'error', message });
@@ -146,6 +156,7 @@ api.post('/score', async (c) => {
       bestCombo: int(body.bestCombo, 8),
       kindredLoops: int(body.kindredLoops, 1000),
     };
+    await readCircle(body.date); // initialise the counter before this run is saved, so it's counted once
     const first = await redis.hSetNX(resultKey(body.date), username, JSON.stringify(stored));
     if (first === 1) {
       await redis.zAdd(lbKey(body.date), { member: username, score: stored.score });
@@ -191,8 +202,7 @@ api.post('/comment', async (c) => {
       return c.json<CommentResponse>({ type: 'comment', ok: false, message: 'You already signed tonight’s guestbook.' });
     }
     const r = JSON.parse(raw) as StoredResult;
-    const [stats, circleRaw] = await Promise.all([readStats(username), redis.get(circleKey(date))]);
-    const circle = Number(circleRaw ?? 0);
+    const [stats, circle] = await Promise.all([readStats(username), readCircle(date)]);
     const night = generateNight(date);
     const streak = stats.streak > 1 ? ` · ${stats.streak}-night streak` : '';
     const text =
