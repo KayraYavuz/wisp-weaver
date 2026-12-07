@@ -89,5 +89,5 @@ devvit, devvit-web, react, typescript, canvas, hono, redis, vite
 
 - App: https://developers.reddit.com/apps/seance-seating
 - Demo post: TODO (public test subreddit)
-- Repo: TODO
+- Repo: https://github.com/KayraYavuz/wisp-weaver
 - Video: TODO
