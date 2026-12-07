@@ -1,1 +1,156 @@
-@import 'tailwindcss';
+@import '@fontsource/im-fell-english/latin-400.css';
+@import '@fontsource/im-fell-english/latin-400-italic.css';
+@import '@fontsource/spectral/latin-400.css';
+@import '@fontsource/spectral/latin-400-italic.css';
+@import '@fontsource/spectral/latin-600.css';
+@import '@fontsource/vt323/latin-400.css';
+
+:root {
+  --velvet: #1c1020;
+  --velvet-deep: #120a15;
+  --velvet-raised: #2a1830;
+  --walnut: #5a2f18;
+  --gilt: #d9b56a;
+  --candle: #ffcf7a;
+  --mist: #cfd6ea;
+  --parchment: #ecdcb8;
+  --ink: #2b1a10;
+  --oxblood: #c2413b;
+  --text: #eadfce;
+  --dim: #b9a9b6;
+  --display: 'IM Fell English', Georgia, serif;
+  --body: 'Spectral', Georgia, serif;
+  --mono: 'VT323', ui-monospace, monospace;
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  font-family: var(--body);
+  color: var(--text);
+  background-color: var(--velvet);
+  /* faint diagonal velvet weave + candle pool */
+  background-image:
+    radial-gradient(ellipse 80% 55% at 50% 38%, rgba(255, 207, 122, 0.09), transparent 70%),
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.018) 0 2px, transparent 2px 6px),
+    repeating-linear-gradient(-45deg, rgba(0, 0, 0, 0.16) 0 2px, transparent 2px 6px);
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+button:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--candle);
+  outline-offset: 2px;
+}
+
+.display {
+  font-family: var(--display);
+  font-weight: 400;
+  letter-spacing: 0.01em;
+}
+
+.mono {
+  font-family: var(--mono);
+  letter-spacing: 0.04em;
+}
+
+.gilt-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  min-height: 44px;
+  padding: 0.55em 1.4em;
+  font-family: var(--display);
+  font-size: 1.15rem;
+  color: var(--ink);
+  background: linear-gradient(180deg, #f0d593 0%, var(--gilt) 55%, #b48d45 100%);
+  border-radius: 999px;
+  box-shadow:
+    0 0 0 1px #8a6a2e,
+    0 0 18px rgba(255, 207, 122, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  transition: transform 0.12s ease, box-shadow 0.2s ease;
+}
+
+.gilt-btn:hover {
+  box-shadow:
+    0 0 0 1px #8a6a2e,
+    0 0 26px rgba(255, 207, 122, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+.gilt-btn:active {
+  transform: scale(0.97);
+}
+
+.ghost-btn {
+  min-height: 44px;
+  padding: 0.45em 1.1em;
+  font-family: var(--display);
+  font-size: 1.05rem;
+  color: var(--gilt);
+  border: 1px solid rgba(217, 181, 106, 0.55);
+  border-radius: 999px;
+  transition: background 0.2s ease;
+}
+
+.ghost-btn:hover {
+  background: rgba(217, 181, 106, 0.1);
+}
+
+/* candle */
+.flame {
+  position: relative;
+  width: 14px;
+  height: 22px;
+  border-radius: 50% 50% 45% 45% / 62% 62% 38% 38%;
+  background: radial-gradient(ellipse at 50% 72%, #fff6d8 0%, var(--candle) 38%, #e88a2c 78%, transparent 100%);
+  box-shadow:
+    0 0 14px 4px rgba(255, 207, 122, 0.55),
+    0 0 46px 14px rgba(255, 170, 70, 0.22);
+  animation: flicker 3.2s infinite ease-in-out;
+  transform-origin: 50% 90%;
+}
+
+@keyframes flicker {
+  0%, 100% { transform: scale(1) rotate(-1deg); opacity: 1; }
+  22% { transform: scale(0.96, 1.04) rotate(1.5deg); opacity: 0.93; }
+  41% { transform: scale(1.03, 0.97) rotate(-2deg); opacity: 1; }
+  63% { transform: scale(0.98, 1.05) rotate(1deg); opacity: 0.9; }
+  82% { transform: scale(1.02, 0.98) rotate(-0.5deg); opacity: 0.97; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}

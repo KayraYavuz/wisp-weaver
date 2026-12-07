@@ -1,0 +1,70 @@
+.splash {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7rem;
+  padding: 1rem 1.25rem;
+  text-align: center;
+  border: 1px solid rgba(217, 181, 106, 0.35);
+  box-shadow: inset 0 0 0 4px var(--velvet-deep), inset 0 0 0 5px rgba(217, 181, 106, 0.2);
+}
+
+.splash-candle {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.wick {
+  width: 10px;
+  height: 18px;
+  margin-top: 2px;
+  border-radius: 2px 2px 0 0;
+  background: linear-gradient(180deg, #f3e8cf, #cbb991);
+}
+
+.splash-title {
+  font-size: clamp(2rem, 9vw, 2.8rem);
+  line-height: 1;
+  color: var(--parchment);
+  text-shadow: 0 0 22px rgba(255, 207, 122, 0.35);
+}
+
+.splash-pitch {
+  max-width: 30ch;
+  font-size: 1rem;
+  line-height: 1.35;
+  color: var(--text);
+}
+
+.splash-date {
+  font-size: 1.15rem;
+  color: var(--gilt);
+}
+
+.splash-stats {
+  display: flex;
+  gap: 1.5rem;
+  margin-top: 0.25rem;
+}
+
+.splash-stats div {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+}
+
+.splash-stats dt {
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+
+.splash-stats dd {
+  font-size: 1.6rem;
+  line-height: 1;
+  color: var(--candle);
+}
