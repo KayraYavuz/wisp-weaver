@@ -49,7 +49,7 @@ const useTicker = (running: boolean, startedAt: number | null) => {
     const t = setInterval(() => setNow(Date.now()), 250);
     return () => clearInterval(t);
   }, [running]);
-  return startedAt ? now - startedAt : 0;
+  return startedAt ? Math.max(0, now - startedAt) : 0;
 };
 
 const untilTomorrow = (): string => {

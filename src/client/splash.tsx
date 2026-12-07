@@ -6,7 +6,7 @@ import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { StateResponse } from '../shared/api';
 import { generatePuzzle, utcDate } from '../shared/puzzle';
-import { formatTime, prettyDate } from '../shared/format';
+import { formatTime, shortDate } from '../shared/format';
 
 export const Splash = () => {
   const date = utcDate();
@@ -34,7 +34,7 @@ export const Splash = () => {
         Seat tonight’s guests around the Medium’s table so every clue holds.
       </p>
       <p className="mono splash-date">
-        Table No. {puzzle.number} · {prettyDate(date)} · {puzzle.guests.length} guests
+        Table No. {puzzle.number} · {shortDate(date)} · {puzzle.guests.length} guests
       </p>
 
       <button

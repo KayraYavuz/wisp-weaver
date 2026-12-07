@@ -11,3 +11,11 @@ export const prettyDate = (date: string): string =>
     month: 'long',
     timeZone: 'UTC',
   });
+
+export const shortDate = (date: string): string =>
+  new Date(`${date}T12:00:00Z`).toLocaleDateString('en-GB', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    timeZone: 'UTC',
+  });
