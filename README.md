@@ -77,7 +77,8 @@ A scheduled task (`devvit.json → scheduler.tasks.daily-post`, cron `5 0 * * *`
 - **Mobile first:** full-viewport canvas with `touch-action: none`, coalesced pointer events for smooth drawing, and DPR-aware rendering capped at 2×.
 - **Music:** generative ambient themes composed in code, one per omen: a breathing drone, wind, and a slow music box with echo. A calm night is a minor pentatonic, a blood moon is Phrygian and detuned, a night of lanterns is bright Lydian, and fog brings heavy wind. No audio files, so no licensing.
 - **Sound and touch:** procedurally generated Web Audio (glass chimes on a minor pentatonic that climb with your combo, a bell for lanterns, a low thud for hexes) with a mute button that remembers your choice; short vibrations on catches where supported. No audio files are used.
-- **The room:** an arched window shows the real moon phase for the night's date. The omen changes the scene: a blood moon, fog drifting across the glass, lanterns in the distance.
+- **The room:** an arched window shows the real moon phase for the night's date. Clouds drift across the moon, bats and a pale spirit pass the rooftops, and a shooting star crosses now and then. The omen changes the scene: a blood moon, fog drifting across the glass, lanterns in the distance.
+- **The table:** tonight's tarot reading lies beside the candle (original card designs). The centre card is the omen's card (The Moon for a blood moon, The Hermit for a night of lanterns), with a crystal ball and sigils carved into the wood.
 - **Fair play:** leaving the post mid-round pauses the séance instead of burning the candle.
 - **Accessibility:** high-contrast text, labelled controls, and `prefers-reduced-motion` support (no screen shake, fewer particles, no flicker).
 

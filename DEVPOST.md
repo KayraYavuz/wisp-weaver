@@ -43,7 +43,8 @@ Only your first séance counts; after that you can practise freely.
 - **Tomorrow's omen** is teased on the result card.
 
 **Atmosphere:**
-- The window shows the **real moon phase** for the date, and the omen changes the room (blood moon, fog, distant lanterns).
+- The window shows the **real moon phase** for the date, with clouds, bats, a shooting star and a passing spirit outside. The omen changes the room (blood moon, fog, distant lanterns).
+- **Tonight's tarot card**, an original design matching the omen, lies on the table beside a crystal ball.
 - Each spirit has a face that looks where it is heading and blinks.
 - **Generative ambient music**, one theme per omen, composed in code: a drone, wind and a slow music box. There are no audio files.
 - Procedurally generated chimes climb a minor pentatonic scale with your combo, with a mute toggle.

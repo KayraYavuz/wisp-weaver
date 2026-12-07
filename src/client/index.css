@@ -145,6 +145,77 @@ button:focus-visible,
   82% { transform: scale(1.02, 0.98) rotate(-0.5deg); opacity: 0.97; }
 }
 
+/* ---------- life outside the window (SVG, user units) ---------- */
+.pass {
+  transform-box: view-box;
+}
+
+.cloud-a {
+  animation: drift-a 46s linear infinite;
+}
+
+.cloud-b {
+  animation: drift-b 64s linear infinite;
+  animation-delay: -20s;
+}
+
+@keyframes drift-a {
+  from { transform: translateX(10px); }
+  to { transform: translateX(270px); }
+}
+
+@keyframes drift-b {
+  from { transform: translateX(260px); }
+  to { transform: translateX(-20px); }
+}
+
+.shooting-star {
+  opacity: 0;
+  animation: shoot 13s ease-in infinite;
+  animation-delay: 4s;
+}
+
+@keyframes shoot {
+  0%, 88% { opacity: 0; transform: translate(60px, 40px); }
+  89% { opacity: 1; transform: translate(60px, 40px); }
+  95% { opacity: 0; transform: translate(150px, 76px); }
+  100% { opacity: 0; transform: translate(150px, 76px); }
+}
+
+.bats {
+  animation: bats 17s linear infinite;
+  animation-delay: 2s;
+}
+
+@keyframes bats {
+  0% { transform: translate(-10px, 150px); }
+  45% { transform: translate(270px, 110px); }
+  100% { transform: translate(270px, 110px); }
+}
+
+.bat {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: flap 0.28s ease-in-out infinite alternate;
+}
+
+@keyframes flap {
+  to { transform: scaleY(0.35); }
+}
+
+.spirit-pass {
+  opacity: 0;
+  animation: spirit-pass 23s ease-in-out infinite;
+  animation-delay: 9s;
+}
+
+@keyframes spirit-pass {
+  0% { opacity: 0; transform: translate(220px, 232px); }
+  8% { opacity: 1; }
+  30% { opacity: 1; transform: translate(40px, 214px); }
+  36%, 100% { opacity: 0; transform: translate(20px, 214px); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

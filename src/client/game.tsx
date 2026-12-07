@@ -18,7 +18,7 @@ import type { Night } from '../shared/night';
 import { spiritMessage } from '../shared/messages';
 import { prettyDate } from '../shared/format';
 import { WispEngine } from './engine';
-import { Candelabra, MoonWindow } from './room';
+import { Candelabra, MoonWindow, TableDecor, omenCardName } from './room';
 import { isMuted, setMuted } from './sound';
 import type { HudState, RunResult } from './engine';
 
@@ -303,6 +303,7 @@ export const App = () => {
       <div className="room" aria-hidden="true">
         <MoonWindow className="room-window" date={date} omen={night.omen} />
         <div className="table-edge" />
+        <TableDecor omen={night.omen} />
         <div className="big-candle">
           <div className="flame" />
           <div
@@ -351,6 +352,7 @@ export const App = () => {
           </p>
           <h1 className="display intro-title">{night.omen.name}</h1>
           <p className="intro-omen">{night.omen.text}</p>
+          <p className="intro-card">Tonight’s card: {omenCardName(night.omen)}</p>
           <div className="intro-bottom">
             <p className="intro-hint">Draw a loop around the wisps to begin</p>
             <p className="intro-legend">

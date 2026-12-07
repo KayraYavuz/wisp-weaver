@@ -481,7 +481,7 @@
 .mute-btn {
   position: absolute;
   right: 0.7rem;
-  bottom: 0.9rem;
+  bottom: 5.4rem;
   width: 40px;
   height: 40px;
   display: flex;
@@ -556,4 +556,97 @@
 .result-foot strong {
   font-weight: 600;
   font-style: normal;
+}
+
+/* ---------- table decor: tarot, crystal ball, carved sigils ---------- */
+.table-decor {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 70px;
+  pointer-events: none;
+}
+
+.sigils {
+  position: absolute;
+  left: 4%;
+  right: 4%;
+  bottom: 4px;
+  width: 92%;
+  height: 26px;
+}
+
+.tarot {
+  position: absolute;
+  bottom: 6px;
+  width: 30px;
+  height: 45px;
+  filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.55));
+  transform-origin: 50% 100%;
+}
+
+.t-left {
+  left: 7%;
+  transform: perspective(160px) rotateX(48deg) rotate(-16deg);
+}
+
+.t-mid {
+  left: calc(7% + 30px);
+  bottom: 10px;
+  width: 34px;
+  height: 51px;
+  transform: perspective(160px) rotateX(45deg) rotate(-3deg);
+  filter: drop-shadow(0 0 8px rgba(255, 207, 122, 0.45)) drop-shadow(0 4px 4px rgba(0, 0, 0, 0.55));
+}
+
+.t-right {
+  right: 7%;
+  transform: perspective(160px) rotateX(48deg) rotate(14deg);
+}
+
+.crystal {
+  position: absolute;
+  right: calc(7% + 42px);
+  bottom: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.crystal-ball {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.75), transparent 22%),
+    radial-gradient(circle at 60% 65%, rgba(159, 216, 255, 0.55), transparent 55%),
+    radial-gradient(circle at 50% 50%, #3d3658, #1d1628 70%);
+  box-shadow:
+    0 0 14px rgba(159, 216, 255, 0.35),
+    inset 0 -4px 8px rgba(0, 0, 0, 0.5);
+  animation: crystal-swirl 7s ease-in-out infinite alternate;
+}
+
+@keyframes crystal-swirl {
+  to {
+    box-shadow:
+      0 0 20px rgba(255, 158, 199, 0.35),
+      inset 0 -4px 8px rgba(0, 0, 0, 0.5);
+  }
+}
+
+.crystal-stand {
+  width: 24px;
+  height: 7px;
+  margin-top: -3px;
+  border-radius: 3px 3px 6px 6px;
+  background: linear-gradient(180deg, #e6c77f, #8a6a2e);
+}
+
+.intro-card {
+  margin-top: 0.15rem;
+  font-family: var(--display);
+  font-size: 0.95rem;
+  color: var(--gilt);
 }
