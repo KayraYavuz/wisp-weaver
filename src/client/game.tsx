@@ -17,6 +17,7 @@ import type { Night } from '../shared/night';
 import { spiritMessage } from '../shared/messages';
 import { prettyDate } from '../shared/format';
 import { WispEngine } from './engine';
+import { MoonWindow } from './room';
 import type { HudState, RunResult } from './engine';
 
 type Phase = 'loading' | 'intro' | 'play' | 'done';
@@ -81,8 +82,8 @@ const ResultCard = ({ night, state, run, practice, onComment, commenting, onPrac
   const score = shown?.score ?? 0;
   return (
     <section className="result" role="dialog" aria-labelledby="result-title">
-      <p className="mono result-kicker">
-        Night {night.number} · {night.omen.name}
+      <p className="result-kicker">
+        Night {night.number}, {night.omen.name}
       </p>
       <h2 id="result-title" className="display result-title">
         {practice
@@ -95,7 +96,7 @@ const ResultCard = ({ night, state, run, practice, onComment, commenting, onPrac
       <div className="result-grid">
         <div>
           <span className="mono">{shown?.caught ?? 0}</span>
-          <span className="lbl">wisps</span>
+          <span className="lbl">wisps caught</span>
         </div>
         <div>
           <span className="mono">×{shown?.bestCombo ?? 0}</span>
@@ -111,9 +112,11 @@ const ResultCard = ({ night, state, run, practice, onComment, commenting, onPrac
         </div>
       </div>
 
-      <blockquote className="spirit">
-        <span className="spirit-lbl">The spirit whispers</span>“{spiritMessage(night.date)}”
-      </blockquote>
+      <figure className="spirit">
+        <span className="seal" aria-hidden="true">W</span>
+        <blockquote>“{spiritMessage(night.date)}”</blockquote>
+        <figcaption>whispered at tonight’s séance</figcaption>
+      </figure>
 
       {state && state.leaders.length > 0 ? (
         <ol className="leaders" aria-label="Tonight's best weavers">
@@ -154,13 +157,13 @@ const ResultCard = ({ night, state, run, practice, onComment, commenting, onPrac
         </button>
       </div>
       <p className="result-foot">
-        {loggedIn && today && !today.commented ? 'Posts your score and the whisper as a comment. ' : ''}
+        {loggedIn && today && !today.commented ? 'Signing posts your score and the whisper as a comment. ' : ''}
         Only your first séance counts.{' '}
         <button className="link-btn" onClick={onPractice}>
           Practise again
-        </button>{' '}
-        · next night in {untilTomorrow()}
+        </button>
       </p>
+      <p className="result-foot">The next night begins in {untilTomorrow()}.</p>
     </section>
   );
 };
@@ -266,6 +269,7 @@ export const App = () => {
   return (
     <main className={`stage phase-${phase}`}>
       <div className="room" aria-hidden="true">
+        <MoonWindow className="room-window" date={date} omen={night.omen} />
         <div className="table-edge" />
         <div className="big-candle">
           <div className="flame" />
@@ -273,6 +277,7 @@ export const App = () => {
             className="wax-stick"
             style={{ height: `${18 + (hud.timeLeft / night.duration) * 42}px` }}
           />
+          <div className="holder" />
         </div>
       </div>
 
@@ -286,9 +291,8 @@ export const App = () => {
 
       {phase === 'intro' ? (
         <div className="intro" aria-live="polite">
-          <p className="mono intro-kicker">
-            Night {night.number} · {prettyDate(date)}
-            {practice ? ' · practice' : ''}
+          <p className="intro-kicker">
+            {practice ? 'Practice, ' : ''}Night {night.number}, {prettyDate(date)}
           </p>
           <h1 className="display intro-title">{night.omen.name}</h1>
           <p className="intro-omen">{night.omen.text}</p>

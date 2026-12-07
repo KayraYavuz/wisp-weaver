@@ -37,7 +37,7 @@ type Pt = { x: number; y: number; t: number };
 type Particle = { x: number; y: number; vx: number; vy: number; life: number; max: number; color: string; size: number };
 type Popup = { text: string; x: number; y: number; age: number; color: string; size: number };
 type Ring = { x: number; y: number; age: number; color: string };
-type Live = { s: Spawn; x: number; y: number; tail: { x: number; y: number }[]; caught: boolean };
+type Live = { s: Spawn; x: number; y: number; tail: { x: number; y: number }[]; caught: boolean; ang?: number };
 
 const HEX_COLOR = '#c2413b';
 const LANTERN_COLOR = '#fff1b8';
@@ -464,10 +464,8 @@ export class WispEngine {
     }
 
     const pool = this.phase === 'intro' ? this.intro : this.live;
-    ctx.globalCompositeOperation = 'lighter';
-    for (const l of pool) if (!l.caught) this.drawWisp(l);
-    ctx.globalCompositeOperation = 'source-over';
     for (const l of pool) if (!l.caught && l.s.kind === 'hex') this.drawHexFace(l);
+    for (const l of pool) if (!l.caught) this.drawWisp(l);
 
     this.drawTrail();
 
@@ -523,54 +521,153 @@ export class WispEngine {
     return Math.max(0, Math.min(1, age / 0.4, (l.s.life - age) / 0.7));
   }
 
+  private heading(l: Live): number {
+    const back = l.tail[Math.min(3, l.tail.length - 1)];
+    if (!back) return -Math.PI / 2;
+    const dx = l.x - back.x;
+    const dy = l.y - back.y;
+    if (dx * dx + dy * dy < 0.5) return l.ang ?? -Math.PI / 2;
+    l.ang = Math.atan2(dy, dx);
+    return l.ang;
+  }
+
+  /** Teardrop spirit body facing `ang`, with a tail that sways behind it. */
+  private bodyPath(x: number, y: number, R: number, ang: number, sway: number, len: number) {
+    const { ctx } = this;
+    const nx = Math.cos(ang);
+    const ny = Math.sin(ang);
+    const px = -ny;
+    const py = nx;
+    const tipX = x - nx * R * len + px * sway;
+    const tipY = y - ny * R * len + py * sway;
+    ctx.beginPath();
+    ctx.arc(x, y, R, ang + Math.PI / 2, ang - Math.PI / 2, true);
+    ctx.quadraticCurveTo(x - nx * R * 1.5 - px * R * 0.7, y - ny * R * 1.5 - py * R * 0.7, tipX, tipY);
+    ctx.quadraticCurveTo(x - nx * R * 1.5 + px * R * 0.7, y - ny * R * 1.5 + py * R * 0.7, x + px * R, y + py * R);
+    ctx.closePath();
+  }
+
+  private eyes(x: number, y: number, R: number, ang: number, color: string, id: number, slit: boolean) {
+    const { ctx } = this;
+    const nx = Math.cos(ang);
+    const ny = Math.sin(ang);
+    const fx = x + nx * R * 0.28;
+    const fy = y + ny * R * 0.28;
+    const blink = !slit && Math.sin(this.realClock * 0.9 + id * 1.7) > 0.975;
+    ctx.fillStyle = color;
+    for (const side of [-1, 1]) {
+      const ex = fx - ny * R * 0.34 * side;
+      const ey = fy + nx * R * 0.34 * side;
+      ctx.beginPath();
+      if (slit) {
+        ctx.ellipse(ex, ey, R * 0.26, R * 0.09, ang + side * 0.5, 0, Math.PI * 2);
+      } else {
+        ctx.ellipse(ex, ey, R * 0.15, blink ? R * 0.03 : R * 0.24, ang, 0, Math.PI * 2);
+      }
+      ctx.fill();
+    }
+  }
+
   private drawWisp(l: Live) {
     const { ctx } = this;
     const a = this.alphaFor(l);
-    const color = l.s.kind === 'hex' ? HEX_COLOR : l.s.kind === 'lantern' ? LANTERN_COLOR : WISP_COLORS[l.s.color]!;
-    const size = l.s.kind === 'lantern' ? 13 : l.s.kind === 'hex' ? 12 : 9;
-    const pulse = 1 + Math.sin(this.realClock * 5 + l.s.id) * 0.12;
+    if (a <= 0) return;
+    const kind = l.s.kind;
+    const color = kind === 'hex' ? HEX_COLOR : kind === 'lantern' ? LANTERN_COLOR : WISP_COLORS[l.s.color]!;
+    const pulse = 1 + Math.sin(this.realClock * 5 + l.s.id) * 0.1;
 
-    // tail
-    for (let i = l.tail.length - 1; i > 0; i--) {
-      const p = l.tail[i]!;
-      ctx.globalAlpha = a * (1 - i / l.tail.length) * 0.35;
-      ctx.fillStyle = color;
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, size * (1 - i / l.tail.length) * 0.8, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    // glow (cached sprite)
-    ctx.globalAlpha = a;
-    const gr = size * 3.2 * pulse;
+    // glow (cached sprite, additive)
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = a * (kind === 'hex' ? 0.8 : 1);
+    const gr = (kind === 'lantern' ? 46 : 32) * pulse;
     ctx.drawImage(glowSprite(color), l.x - gr, l.y - gr, gr * 2, gr * 2);
-    // core
-    ctx.fillStyle = l.s.kind === 'hex' ? '#2b0a0a' : '#fffaf0';
-    ctx.beginPath();
-    ctx.arc(l.x, l.y, size * 0.42, 0, Math.PI * 2);
+    ctx.globalCompositeOperation = 'source-over';
+
+    if (kind === 'lantern') {
+      this.drawLantern(l, a);
+      ctx.globalAlpha = 1;
+      return;
+    }
+
+    const R = kind === 'hex' ? 10 : 8.5;
+    const ang = this.heading(l);
+    const sway = Math.sin(this.realClock * 7 + l.s.id) * R * 0.7;
+    this.bodyPath(l.x, l.y, R, ang, sway, 3.9);
+    ctx.globalAlpha = a * 0.92;
+    ctx.fillStyle = kind === 'hex' ? '#1c0709' : color;
     ctx.fill();
+    if (kind === 'hex') {
+      ctx.strokeStyle = HEX_COLOR;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      this.eyes(l.x, l.y, R, ang, '#ff6a5c', l.s.id, true);
+    } else {
+      // pale face inside the body
+      ctx.globalAlpha = a * 0.9;
+      ctx.fillStyle = '#fffaf0';
+      ctx.beginPath();
+      ctx.arc(l.x + Math.cos(ang) * R * 0.15, l.y + Math.sin(ang) * R * 0.15, R * 0.72, 0, Math.PI * 2);
+      ctx.fill();
+      this.eyes(l.x, l.y, R, ang, '#2b1a10', l.s.id, false);
+    }
     ctx.globalAlpha = 1;
+  }
+
+  private drawLantern(l: Live, a: number) {
+    const { ctx } = this;
+    const x = l.x;
+    const y = l.y + Math.sin(this.realClock * 3 + l.s.id) * 2;
+    ctx.globalAlpha = a;
+    // handle ring
+    ctx.strokeStyle = '#b48d45';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(x, y - 13, 3.5, Math.PI, 0);
+    ctx.stroke();
+    // cap
+    ctx.fillStyle = '#8a6a2e';
+    ctx.beginPath();
+    ctx.moveTo(x - 8, y - 8);
+    ctx.lineTo(x, y - 13);
+    ctx.lineTo(x + 8, y - 8);
+    ctx.closePath();
+    ctx.fill();
+    // glass with flame
+    ctx.fillStyle = '#fff1b8';
+    ctx.fillRect(x - 6, y - 8, 12, 15);
+    ctx.fillStyle = '#ffb347';
+    ctx.beginPath();
+    ctx.ellipse(x, y + 1, 2.4, 4.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // frame
+    ctx.strokeStyle = '#b48d45';
+    ctx.lineWidth = 1.4;
+    ctx.strokeRect(x - 6, y - 8, 12, 15);
+    ctx.beginPath();
+    ctx.moveTo(x, y - 8);
+    ctx.lineTo(x, y + 7);
+    ctx.stroke();
+    ctx.fillStyle = '#8a6a2e';
+    ctx.fillRect(x - 8, y + 7, 16, 3);
   }
 
   private drawHexFace(l: Live) {
     const { ctx } = this;
-    ctx.globalAlpha = this.alphaFor(l);
+    ctx.globalAlpha = this.alphaFor(l) * 0.85;
     ctx.strokeStyle = HEX_COLOR;
-    ctx.lineWidth = 1.5;
-    const spikes = 8;
-    const r0 = 15;
+    ctx.lineWidth = 1.2;
+    const spikes = 9;
+    const r0 = 17;
     ctx.beginPath();
     for (let i = 0; i <= spikes * 2; i++) {
-      const ang = (i / (spikes * 2)) * Math.PI * 2 + this.realClock * 1.5;
-      const rr = i % 2 ? r0 : r0 + 7;
+      const ang = (i / (spikes * 2)) * Math.PI * 2 + this.realClock * 1.2;
+      const rr = i % 2 ? r0 : r0 + 6 + Math.sin(this.realClock * 6 + i) * 1.5;
       const x = l.x + Math.cos(ang) * rr;
       const y = l.y + Math.sin(ang) * rr;
       if (i) ctx.lineTo(x, y);
       else ctx.moveTo(x, y);
     }
     ctx.stroke();
-    ctx.fillStyle = '#ffb3a8';
-    ctx.fillRect(l.x - 5, l.y - 3, 3, 3);
-    ctx.fillRect(l.x + 2, l.y - 3, 3, 3);
     ctx.globalAlpha = 1;
   }
 

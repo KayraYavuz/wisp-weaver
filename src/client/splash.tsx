@@ -6,7 +6,8 @@ import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { StateResponse } from '../shared/api';
 import { nightNumber, omenFor, utcDate } from '../shared/night';
-import { shortDate } from '../shared/format';
+import { MoonWindow } from './room';
+import { prettyDate } from '../shared/format';
 
 export const Splash = () => {
   const date = utcDate();
@@ -25,16 +26,13 @@ export const Splash = () => {
 
   return (
     <main className="splash">
-      <div className="splash-candle" aria-hidden="true">
-        <div className="flame" />
-        <div className="wick" />
-      </div>
+      <MoonWindow className="splash-window" date={date} omen={omen} />
       <h1 className="display splash-title">Wisp Weaver</h1>
       <p className="splash-pitch">
-        Draw loops to catch the drifting spirits before the candle burns down.
+        Loop the drifting spirits before the candle burns down.
       </p>
-      <p className="mono splash-date">
-        Night {nightNumber(date)} · {shortDate(date)} · {omen.name}
+      <p className="splash-date">
+        Night {nightNumber(date)}, {prettyDate(date)}. <em>{omen.name}.</em>
       </p>
 
       <button
@@ -47,16 +45,16 @@ export const Splash = () => {
       <dl className="splash-stats" aria-live="polite">
         {solved ? (
           <div>
-            <dt>Your score</dt>
+            <dt>your score</dt>
             <dd className="mono">{solved.score.toLocaleString('en-US')}</dd>
           </div>
         ) : null}
         <div>
-          <dt>Streak</dt>
+          <dt>night streak</dt>
           <dd className="mono">{state ? streak : '–'}</dd>
         </div>
         <div>
-          <dt>Weavers tonight</dt>
+          <dt>weavers tonight</dt>
           <dd className="mono">{state ? state.players : '–'}</dd>
         </div>
       </dl>
