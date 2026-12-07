@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import { context, redis, reddit } from '@devvit/web/server';
+import { CIRCLE_GOAL } from '../../shared/api';
 import type {
   CommentResponse,
   ErrorResponse,
@@ -19,6 +20,8 @@ const lbKey = (d: string) => `ww:lb:${d}`;
 const resultKey = (d: string) => `ww:result:${d}`;
 const commentKey = (d: string) => `ww:commented:${d}`;
 const capKey = (d: string) => `ww:cap:${d}`;
+const circleKey = (d: string) => `ww:circle:${d}`;
+const AVATARS = 'ww:avatars';
 
 type StoredResult = Omit<ScoreRequest, 'date'>;
 
@@ -59,20 +62,57 @@ const readToday = async (date: string, username: string | null): Promise<TodayRe
   return { ...r, rank: total - (rank ?? 0), commented: commented === '1' };
 };
 
+/** Snoovatar URL, cached in Redis ('' = user has none). */
+const avatarFor = async (username: string): Promise<string | null> => {
+  const cached = await redis.hGet(AVATARS, username);
+  if (cached !== undefined) return cached || null;
+  let url = '';
+  try {
+    url = (await reddit.getSnoovatarUrl(username)) ?? '';
+  } catch (error) {
+    console.error('snoovatar lookup failed', username, error);
+  }
+  await redis.hSet(AVATARS, { [username]: url });
+  return url || null;
+};
+
 const readLeaders = async (date: string): Promise<LeaderEntry[]> => {
   const rows = await redis.zRange(lbKey(date), 0, 4, { by: 'rank', reverse: true });
-  return rows.map((r) => ({ username: r.member, score: r.score }));
+  return Promise.all(
+    rows.map(async (r) => ({ username: r.member, score: r.score, avatar: await avatarFor(r.member) }))
+  );
+};
+
+const fmt = (n: number) => n.toLocaleString('en-US');
+
+/** Shows the weaver's streak and best score next to their name in the subreddit. */
+const setStreakFlair = async (username: string, streak: number, bestScore: number) => {
+  const { subredditName } = context;
+  if (!subredditName) return;
+  const nights = streak === 1 ? '1 night' : `${streak} nights`;
+  try {
+    await reddit.setUserFlair({
+      subredditName,
+      username,
+      text: `🕯️ Wisp Weaver: ${nights}, best ${fmt(bestScore)}`,
+      backgroundColor: '#2a1830',
+      textColor: 'light',
+    });
+  } catch (error) {
+    console.error('flair failed', error);
+  }
 };
 
 const buildState = async (date: string): Promise<StateResponse> => {
   const username = (await reddit.getCurrentUsername()) ?? null;
-  const [stats, today, players, leaders] = await Promise.all([
+  const [stats, today, players, leaders, circle] = await Promise.all([
     readStats(username),
     readToday(date, username),
     redis.zCard(lbKey(date)),
     readLeaders(date),
+    redis.get(circleKey(date)),
   ]);
-  return { type: 'state', date, username, stats, today, players, leaders };
+  return { type: 'state', date, username, stats, today, players, leaders, circle: Number(circle ?? 0) };
 };
 
 const fail = (message: string): ErrorResponse => ({ status: 'error', message });
@@ -114,13 +154,19 @@ api.post('/score', async (c) => {
       const prev = Number(h.streak ?? 0);
       const newer = !last || last <= body.date;
       const streak = last === addDays(body.date, -1) ? prev + 1 : last === body.date ? prev : 1;
-      await redis.hSet(userKey(username), {
-        lastPlayed: newer ? body.date : (last ?? body.date),
-        streak: String(newer ? streak : prev),
-        best: String(Math.max(newer ? streak : prev, Number(h.best ?? 0))),
-        played: String(Number(h.played ?? 0) + 1),
-        bestScore: String(Math.max(stored.score, Number(h.bestScore ?? 0))),
-      });
+      const bestScore = Math.max(stored.score, Number(h.bestScore ?? 0));
+      const nowStreak = newer ? streak : prev;
+      await Promise.all([
+        redis.hSet(userKey(username), {
+          lastPlayed: newer ? body.date : (last ?? body.date),
+          streak: String(nowStreak),
+          best: String(Math.max(nowStreak, Number(h.best ?? 0))),
+          played: String(Number(h.played ?? 0) + 1),
+          bestScore: String(bestScore),
+        }),
+        redis.incrBy(circleKey(body.date), stored.caught),
+      ]);
+      await setStreakFlair(username, nowStreak, bestScore);
     }
     return c.json<StateResponse>(await buildState(body.date));
   } catch (error) {
@@ -145,12 +191,14 @@ api.post('/comment', async (c) => {
       return c.json<CommentResponse>({ type: 'comment', ok: false, message: 'You already signed tonight’s guestbook.' });
     }
     const r = JSON.parse(raw) as StoredResult;
-    const stats = await readStats(username);
+    const [stats, circleRaw] = await Promise.all([readStats(username), redis.get(circleKey(date))]);
+    const circle = Number(circleRaw ?? 0);
     const night = generateNight(date);
     const streak = stats.streak > 1 ? ` · ${stats.streak}-night streak` : '';
     const text =
-      `🕯️ Night ${night.number}: woven **${r.score.toLocaleString('en-US')}** ` +
+      `🕯️ Night ${night.number}: woven **${fmt(r.score)}** ` +
       `(${r.caught} wisps, best combo ×${r.bestCombo})${streak}.\n\n` +
+      `Tonight's circle stands at ${fmt(circle)} of ${fmt(CIRCLE_GOAL)} wisps.\n\n` +
       `> *The spirit whispered: “${spiritMessage(date)}”*`;
     await reddit.submitComment({ id: postId, text, runAs: 'USER' });
     return c.json<CommentResponse>({ type: 'comment', ok: true, message: 'Signed into the guestbook.' });

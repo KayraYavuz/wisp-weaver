@@ -4,9 +4,10 @@ import './splash.css';
 import { requestExpandedMode } from '@devvit/web/client';
 import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import { CIRCLE_GOAL, circleLit } from '../shared/api';
 import type { StateResponse } from '../shared/api';
 import { nightNumber, omenFor, utcDate } from '../shared/night';
-import { MoonWindow } from './room';
+import { Candelabra, MoonWindow } from './room';
 import { prettyDate } from '../shared/format';
 
 export const Splash = () => {
@@ -56,6 +57,15 @@ export const Splash = () => {
         <div>
           <dt>weavers tonight</dt>
           <dd className="mono">{state ? state.players : '–'}</dd>
+        </div>
+        <div className="splash-circle">
+          <dt>
+            tonight’s circle, {(state?.circle ?? 0).toLocaleString('en-US')} of{' '}
+            {CIRCLE_GOAL.toLocaleString('en-US')}
+          </dt>
+          <dd>
+            <Candelabra className="splash-candelabra" lit={circleLit(state?.circle ?? 0)} />
+          </dd>
         </div>
       </dl>
     </main>

@@ -30,6 +30,14 @@ After the round, **one result card** shows your score, wisps caught, best combo,
 
 Only the **first séance of the night counts** for the leaderboard and streak. After that you can practise as much as you like.
 
+### Playing together
+
+- **Tonight's circle:** every weaver's wisps go into one shared pool. A five-armed candelabra on the post and on the result card lights one candle for every 100 wisps the community catches, up to 500.
+- **Rival score:** during the round, the HUD shows tonight's best score until you pass it.
+- **Streak flair:** your first séance each night updates your user flair in the subreddit (for example `🕯️ Wisp Weaver: 3 nights, best 1,740`), so regulars are recognisable in every thread.
+- **Guestbook:** signing posts your score, tonight's circle total and the spirit's whisper as a comment.
+- **Tomorrow's omen** is shown on the result card, so you know what the next night brings.
+
 ## Daily content
 
 Each night is generated **deterministically from the UTC date** (`src/shared/night.ts`), so every player gets the same night:
@@ -54,7 +62,10 @@ A scheduled task (`devvit.json → scheduler.tasks.daily-post`, cron `5 0 * * *`
 | **Interactive Posts (Devvit Web)** | An inline splash in the feed (`splash.html`) plus an expanded canvas game (`game.html`) |
 | **Comments** (`submitComment` with `runAs: 'USER'`) | *Sign the guestbook* posts your score and tonight's whisper as a comment from your account, after an explicit tap and permission prompt. The thread becomes the night's guestbook. |
 | **Leaderboard** (Redis sorted set per night) | Top five weavers on the result card, plus your rank among everyone who played tonight |
-| **Streaks** (Redis hash per user) | Consecutive nights played, best streak, best score |
+| **Streaks** (Redis hash per user) | Consecutive nights played, best streak, best score, personal-best callout |
+| **User flair** (`setUserFlair`) | Streak and best score shown next to the weaver's name in the subreddit |
+| **Snoovatars** (`getSnoovatarUrl`, cached in Redis) | Avatars beside tonight's top weavers |
+| **Community goal** (Redis counter per night) | Tonight's circle: everyone's wisps light a shared candelabra |
 | **Scheduler** | Opens a new post every night |
 | **Menu action + `onAppInstall` trigger** | Creates tonight's post on install and on demand |
 | **Share sheet, toasts, login prompt** | Native sharing; logged-out players can play and are invited to log in to keep a streak |
@@ -64,6 +75,9 @@ A scheduled task (`devvit.json → scheduler.tasks.daily-post`, cron `5 0 * * *`
 - **Visual identity:** a Victorian séance room, with velvet walls (a faint diagonal weave), a walnut table, gilt borders, parchment cards and a single flickering candle as the light source. Fonts are IM Fell English (display), Spectral (body) and VT323 (score readouts), all open-licensed and bundled via `@fontsource`.
 - **First-time experience:** no instruction screen. The intro *is* a loop. A dashed guide and a ghostly fingertip show the gesture, and catching the three wisps starts the game. A one-line legend explains colour and hexes.
 - **Mobile first:** full-viewport canvas with `touch-action: none`, coalesced pointer events for smooth drawing, and DPR-aware rendering capped at 2×.
+- **Sound and touch:** procedurally generated Web Audio (glass chimes on a minor pentatonic that climb with your combo, a bell for lanterns, a low thud for hexes) with a mute button that remembers your choice; short vibrations on catches where supported. No audio files are used.
+- **The room:** an arched window shows the real moon phase for the night's date. The omen changes the scene: a blood moon, fog drifting across the glass, lanterns in the distance.
+- **Fair play:** leaving the post mid-round pauses the séance instead of burning the candle.
 - **Accessibility:** high-contrast text, labelled controls, and `prefers-reduced-motion` support (no screen shake, fewer particles, no flicker).
 
 ## Tech

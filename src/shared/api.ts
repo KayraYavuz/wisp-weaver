@@ -15,7 +15,7 @@ export type TodayResult = {
   commented: boolean;
 };
 
-export type LeaderEntry = { username: string; score: number };
+export type LeaderEntry = { username: string; score: number; avatar: string | null };
 
 export type StateResponse = {
   type: 'state';
@@ -25,7 +25,14 @@ export type StateResponse = {
   today: TodayResult | null;
   players: number;
   leaders: LeaderEntry[];
+  circle: number; // wisps woven tonight by everyone
 };
+
+/** Tonight's shared goal: everyone's wisps light the candelabra. */
+export const CIRCLE_GOAL = 500;
+export const CIRCLE_CANDLES = 5;
+export const circleLit = (wisps: number): number =>
+  Math.min(CIRCLE_CANDLES, Math.floor((wisps / CIRCLE_GOAL) * CIRCLE_CANDLES));
 
 export type ScoreRequest = {
   date: string;

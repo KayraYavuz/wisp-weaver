@@ -107,3 +107,45 @@ export const MoonWindow = ({ date, omen, className, curtains = true }: Props) =>
     </svg>
   );
 };
+
+/** Tonight's community candelabra: everyone's wisps light its candles. */
+export const Candelabra = ({ lit, total = 5, className }: { lit: number; total?: number; className?: string }) => {
+  const w = 120;
+  const xs = Array.from({ length: total }, (_, i) => 12 + (i * (w - 24)) / (total - 1));
+  return (
+    <svg className={className} viewBox={`0 0 ${w} 56`} role="img" aria-label={`${lit} of ${total} candles lit`}>
+      <defs>
+        <radialGradient id="cdl-flame" cx="50%" cy="70%" r="60%">
+          <stop offset="0" stopColor="#fff6d8" />
+          <stop offset="0.45" stopColor="#ffcf7a" />
+          <stop offset="1" stopColor="#e88a2c" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <path
+        d={`M${xs[0]} 40 Q ${w / 2} 58 ${xs[total - 1]} 40 M${w / 2} 44 V54 M${w / 2 - 14} 55 H${w / 2 + 14}`}
+        stroke="#b48d45"
+        strokeWidth="2.2"
+        fill="none"
+        strokeLinecap="round"
+      />
+      {xs.map((x, i) => {
+        const on = i < lit;
+        const top = i === Math.floor(total / 2) ? 16 : 22;
+        return (
+          <g key={i}>
+            <rect x={x - 2.5} y={top} width="5" height={40 - top} rx="1" fill={on ? '#f3e8cf' : '#8f8578'} />
+            <rect x={x - 5} y="39" width="10" height="3" rx="1.5" fill="#b48d45" />
+            {on ? (
+              <>
+                <circle cx={x} cy={top - 6} r="7" fill="#ffcf7a" opacity="0.25" />
+                <ellipse cx={x} cy={top - 5} rx="2.6" ry="4.4" fill="url(#cdl-flame)" />
+              </>
+            ) : (
+              <line x1={x} y1={top} x2={x} y2={top - 3} stroke="#5c4f45" strokeWidth="1" />
+            )}
+          </g>
+        );
+      })}
+    </svg>
+  );
+};

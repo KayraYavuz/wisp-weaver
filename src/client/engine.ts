@@ -7,6 +7,7 @@ import {
   positionAt,
 } from '../shared/night';
 import type { Night, Spawn } from '../shared/night';
+import { buzz, sfxCatch, sfxEnd, sfxHex, sfxLantern, sfxStart, unlockAudio } from './sound';
 
 export type RunResult = {
   score: number;
@@ -131,6 +132,7 @@ export class WispEngine {
     candlesLeft: 3,
   };
   private hudKey = '';
+  private paused = false;
   private readonly intro: Live[] = [];
   private loopPoly: { pts: { x: number; y: number }[]; age: number; ok: boolean } | null = null;
 
@@ -169,8 +171,17 @@ export class WispEngine {
     canvas.addEventListener('pointerup', this.onUp);
     canvas.addEventListener('pointercancel', this.onUp);
     window.addEventListener('resize', this.resize);
+    document.addEventListener('visibilitychange', this.onVisibility);
     this.raf = requestAnimationFrame(this.frame);
   }
+
+  /** Leaving the post mid-round freezes the séance instead of burning the candle. */
+  private onVisibility = () => {
+    this.paused = document.hidden;
+    this.drawing = false;
+    this.trail = [];
+    this.last = 0;
+  };
 
   destroy() {
     cancelAnimationFrame(this.raf);
@@ -179,6 +190,7 @@ export class WispEngine {
     this.canvas.removeEventListener('pointerup', this.onUp);
     this.canvas.removeEventListener('pointercancel', this.onUp);
     window.removeEventListener('resize', this.resize);
+    document.removeEventListener('visibilitychange', this.onVisibility);
   }
 
   private resize = () => {
@@ -199,6 +211,7 @@ export class WispEngine {
 
   private onDown = (e: PointerEvent) => {
     if (this.phase === 'over') return;
+    unlockAudio();
     this.canvas.setPointerCapture(e.pointerId);
     this.drawing = true;
     this.trail = [this.point(e)];
@@ -264,7 +277,11 @@ export class WispEngine {
       this.rings.push({ x: hex.x, y: hex.y, age: 0, color: HEX_COLOR });
       this.popup('A candle is snuffed!', hex.x, hex.y - 20, HEX_COLOR, 22);
       this.flash = { color: HEX_COLOR, a: 0.35 };
-      if (!this.reduced) this.shake = 0.35;
+      sfxHex();
+      if (!this.reduced) {
+        this.shake = 0.35;
+        buzz(70);
+      }
       if (this.result.candlesLeft === 0) this.end();
       return;
     }
@@ -284,6 +301,7 @@ export class WispEngine {
         for (const l of this.intro) l.caught = true;
         this.popup('The séance begins', this.w / 2, this.h * 0.45, '#ffcf7a', 30);
         this.phase = 'play';
+        sfxStart();
         this.cb.onStart();
       }
       return;
@@ -305,6 +323,9 @@ export class WispEngine {
     this.result.bestCombo = Math.max(this.result.bestCombo, this.combo);
     this.result.bestLoop = Math.max(this.result.bestLoop, inside.length);
     if (kindred) this.result.kindredLoops++;
+    sfxCatch(inside.length, this.combo, kindred);
+    if (lanterns) sfxLantern();
+    if (!this.reduced) buzz(12);
 
     const color = kindred ? WISP_COLORS[wisps[0]!.s.color]! : '#eadfce';
     this.popup(`+${points}`, cx, cy, color, 26 + Math.min(20, inside.length * 2));
@@ -320,6 +341,7 @@ export class WispEngine {
   private end() {
     if (this.phase === 'over') return;
     this.phase = 'over';
+    sfxEnd();
     this.drawing = false;
     this.trail = [];
     this.pushHud(true);
@@ -355,7 +377,7 @@ export class WispEngine {
   private frame = (ts: number) => {
     const dt = Math.min(0.05, this.last ? (ts - this.last) / 1000 : 0);
     this.last = ts;
-    this.update(dt);
+    if (!this.paused) this.update(dt);
     this.render();
     this.raf = requestAnimationFrame(this.frame);
   };

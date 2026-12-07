@@ -11,13 +11,15 @@ import {
 import { StrictMode, useEffect, useMemo, useRef, useState } from 'react';
 import type { MouseEvent } from 'react';
 import { createRoot } from 'react-dom/client';
+import { CIRCLE_GOAL, circleLit } from '../shared/api';
 import type { CommentResponse, StateResponse } from '../shared/api';
-import { generateNight, utcDate } from '../shared/night';
+import { addDays, generateNight, omenFor, utcDate } from '../shared/night';
 import type { Night } from '../shared/night';
 import { spiritMessage } from '../shared/messages';
 import { prettyDate } from '../shared/format';
 import { WispEngine } from './engine';
-import { MoonWindow } from './room';
+import { Candelabra, MoonWindow } from './room';
+import { isMuted, setMuted } from './sound';
 import type { HudState, RunResult } from './engine';
 
 type Phase = 'loading' | 'intro' | 'play' | 'done';
@@ -37,13 +39,20 @@ const fmt = (n: number) => n.toLocaleString('en-US');
 
 // ---------- HUD ----------
 
-const Hud = ({ hud, night }: { hud: HudState; night: Night }) => {
+const Hud = ({ hud, night, rival }: { hud: HudState; night: Night; rival: number | null }) => {
   const pct = (hud.timeLeft / night.duration) * 100;
+  const ahead = rival !== null && hud.score > rival;
   return (
     <header className="hud">
       <div className="hud-score">
         <span className="mono hud-num">{fmt(hud.score)}</span>
-        {hud.combo >= 2 ? <span className="mono hud-combo">combo ×{hud.combo}</span> : null}
+        {hud.combo >= 2 ? (
+          <span className="mono hud-combo">combo ×{hud.combo}</span>
+        ) : rival !== null ? (
+          <span className={`hud-rival ${ahead ? 'ahead' : ''}`}>
+            {ahead ? 'ahead of tonight’s best' : `tonight’s best ${fmt(rival)}`}
+          </span>
+        ) : null}
       </div>
       <div className="hud-candles" aria-label={`${hud.candles} candles left`}>
         {[0, 1, 2].map((i) => (
@@ -80,6 +89,10 @@ const ResultCard = ({ night, state, run, practice, onComment, commenting, onPrac
   const loggedIn = !!state?.username;
   const snuffed = !!run && run.candlesLeft === 0;
   const score = shown?.score ?? 0;
+  const personalBest =
+    !practice && !!today && (state?.stats.played ?? 0) > 1 && today.score >= (state?.stats.bestScore ?? 0);
+  const circle = state?.circle ?? 0;
+  const tomorrow = omenFor(addDays(night.date, 1));
   return (
     <section className="result" role="dialog" aria-labelledby="result-title">
       <p className="result-kicker">
@@ -93,6 +106,7 @@ const ResultCard = ({ night, state, run, practice, onComment, commenting, onPrac
             : 'The candle gutters out.'}
       </h2>
       <p className="mono result-score">{fmt(score)}</p>
+      {personalBest ? <p className="pb">A new personal best</p> : null}
       <div className="result-grid">
         <div>
           <span className="mono">{shown?.caught ?? 0}</span>
@@ -118,11 +132,26 @@ const ResultCard = ({ night, state, run, practice, onComment, commenting, onPrac
         <figcaption>whispered at tonight’s séance</figcaption>
       </figure>
 
+      <div className="circle-row">
+        <Candelabra className="circle-art" lit={circleLit(circle)} />
+        <p>
+          {today && !practice ? `You added ${today.caught} wisps to tonight’s circle. ` : ''}
+          Together, weavers have caught {fmt(circle)} of {fmt(CIRCLE_GOAL)}.
+        </p>
+      </div>
+
       {state && state.leaders.length > 0 ? (
         <ol className="leaders" aria-label="Tonight's best weavers">
           {state.leaders.map((l, i) => (
             <li key={l.username} className={l.username === state.username ? 'me' : ''}>
               <span className="mono">{i + 1}</span>
+              {l.avatar ? (
+                <img className="avatar" src={l.avatar} alt="" loading="lazy" />
+              ) : (
+                <span className="avatar blank" aria-hidden="true">
+                  {l.username.charAt(0).toUpperCase()}
+                </span>
+              )}
               <span className="who">u/{l.username}</span>
               <span className="mono">{fmt(l.score)}</span>
             </li>
@@ -163,7 +192,9 @@ const ResultCard = ({ night, state, run, practice, onComment, commenting, onPrac
           Practise again
         </button>
       </p>
-      <p className="result-foot">The next night begins in {untilTomorrow()}.</p>
+      <p className="result-foot">
+        Tomorrow brings <strong>{tomorrow.name}</strong>, in {untilTomorrow()}.
+      </p>
     </section>
   );
 };
@@ -189,6 +220,7 @@ export const App = () => {
   const [practice, setPractice] = useState(false);
   const [commenting, setCommenting] = useState(false);
   const [runId, setRunId] = useState(0);
+  const [muted, setMutedState] = useState(isMuted);
 
   useEffect(() => {
     fetch('/api/state')
@@ -287,7 +319,30 @@ export const App = () => {
         aria-label="Séance room. Draw loops around the wisps."
       />
 
-      {phase === 'play' ? <Hud hud={hud} night={night} /> : null}
+      {phase === 'play' ? (
+        <Hud hud={hud} night={night} rival={practice ? null : (state?.leaders[0]?.score ?? null)} />
+      ) : null}
+
+      {phase === 'intro' || phase === 'play' ? (
+        <button
+          className="mute-btn"
+          onClick={() => {
+            setMuted(!muted);
+            setMutedState(!muted);
+          }}
+          aria-pressed={muted}
+          aria-label={muted ? 'Turn sound on' : 'Turn sound off'}
+        >
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+            <path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor" />
+            {muted ? (
+              <path d="M16 9l5 6M21 9l-5 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+            ) : (
+              <path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" />
+            )}
+          </svg>
+        </button>
+      ) : null}
 
       {phase === 'intro' ? (
         <div className="intro" aria-live="polite">

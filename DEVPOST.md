@@ -34,6 +34,20 @@ A scheduled task opens a fresh post every night.
 
 Only your first séance counts; after that you can practise freely.
 
+**Built for community, not just scores:**
+- **Tonight's circle:** every weaver's wisps go into one shared pool that lights a five-candle candelabra on the post. It's a nightly goal the whole subreddit works toward together.
+- **Streak flair:** your streak and best score appear as user flair, so regulars are recognisable in every thread.
+- **Snoovatars** sit beside tonight's top weavers.
+- **The guestbook comment** carries your score, the circle total and the whisper, so the thread becomes the night's shared record.
+- **A rival score:** tonight's best score appears in the HUD until you beat it.
+- **Tomorrow's omen** is teased on the result card.
+
+**Atmosphere:**
+- The window shows the **real moon phase** for the date, and the omen changes the room (blood moon, fog, distant lanterns).
+- Each spirit has a face that looks where it is heading and blinks.
+- Procedurally generated chimes climb a minor pentatonic scale with your combo, with a mute toggle.
+- Phones vibrate briefly on each catch.
+
 ## How we built it
 
 - **Devvit Web** Interactive Post: a lightweight inline splash for the feed, and an expanded game view.
@@ -47,6 +61,8 @@ Only your first séance counts; after that you can practise freely.
 - **Server:** Hono on Devvit with:
   - **Redis**: a sorted set per night for the leaderboard; a hash per user for streaks and best score
   - **Reddit API**: `submitComment` with `runAs: 'USER'` for the guestbook
+  - **User flair** (`setUserFlair`) for streaks, and **Snoovatars** for the leaderboard
+  - a Redis counter per night for the community circle
   - **Scheduler**: the nightly post
   - **Triggers and menu actions**: creating posts on install and on demand
 - **Visual identity:** a Victorian séance room with velvet, walnut, gilt and parchment, lit by one flickering candle. Open-licensed fonts (IM Fell English, Spectral, VT323). All art is procedural canvas and CSS. `prefers-reduced-motion` is respected.
