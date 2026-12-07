@@ -173,7 +173,19 @@ export class WispEngine {
     canvas.addEventListener('pointercancel', this.onUp);
     window.addEventListener('resize', this.resize);
     document.addEventListener('visibilitychange', this.onVisibility);
+    if (location.search.includes('demo')) (window as unknown as { __wisps?: () => unknown }).__wisps = () => this.snapshot();
     this.raf = requestAnimationFrame(this.frame);
+  }
+
+  /** Demo-recording hook (only exposed with ?demo in the URL): live spirit positions. */
+  snapshot() {
+    const pool = this.phase === 'intro' ? this.intro : this.live;
+    return {
+      phase: this.phase,
+      wisps: pool
+        .filter((l) => !l.caught && this.alphaFor(l) > 0.6)
+        .map((l) => ({ x: l.x, y: l.y, kind: l.s.kind, color: l.s.color })),
+    };
   }
 
   /** Leaving the post mid-round freezes the séance instead of burning the candle. */

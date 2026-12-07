@@ -211,7 +211,12 @@ const freshHud = (night: Night): HudState => ({
 
 export const App = () => {
   const date = useMemo(() => utcDate(), []);
-  const night = useMemo(() => generateNight(date), [date]);
+  const night = useMemo(() => {
+    const n = generateNight(date);
+    // demo recordings only (?demo&len=30): a shorter round
+    const len = /[?&]demo.*len=(\d+)/.exec(location.search)?.[1];
+    return len ? { ...n, duration: Number(len) } : n;
+  }, [date]);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [phase, setPhase] = useState<Phase>('loading');
   const [state, setState] = useState<StateResponse | null>(null);
