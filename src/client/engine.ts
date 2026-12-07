@@ -46,6 +46,27 @@ const TRAIL_MAX_LEN = 1150;
 const COMBO_WINDOW = 1.6;
 const SLOW_SECONDS = 4;
 
+// Pre-rendered glow sprites: one radial gradient per colour, drawn once, then blitted.
+const spriteCache = new Map<string, HTMLCanvasElement>();
+const SPRITE_R = 64;
+const glowSprite = (color: string): HTMLCanvasElement => {
+  const hit = spriteCache.get(color);
+  if (hit) return hit;
+  const c = document.createElement('canvas');
+  c.width = c.height = SPRITE_R * 2;
+  const g = c.getContext('2d')!;
+  const grad = g.createRadialGradient(SPRITE_R, SPRITE_R, 0, SPRITE_R, SPRITE_R, SPRITE_R);
+  grad.addColorStop(0, color);
+  grad.addColorStop(0.25, color + 'aa');
+  grad.addColorStop(1, color + '00');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, SPRITE_R * 2, SPRITE_R * 2);
+  spriteCache.set(color, c);
+  return c;
+};
+
+const MAX_PARTICLES = 260;
+
 const segIntersect = (a: Pt, b: Pt, c: Pt, d: Pt): { x: number; y: number } | null => {
   const r1x = b.x - a.x;
   const r1y = b.y - a.y;
@@ -162,7 +183,7 @@ export class WispEngine {
 
   private resize = () => {
     const rect = this.canvas.getBoundingClientRect();
-    this.dpr = Math.min(2, window.devicePixelRatio || 1);
+    this.dpr = Math.min(rect.width < 600 ? 1.5 : 2, window.devicePixelRatio || 1);
     this.w = rect.width;
     this.h = rect.height;
     this.canvas.width = Math.round(rect.width * this.dpr);
@@ -195,9 +216,9 @@ export class WispEngine {
 
   private addPoint(p: Pt) {
     const lastPt = this.trail[this.trail.length - 1];
-    if (lastPt && Math.hypot(p.x - lastPt.x, p.y - lastPt.y) < 4) return;
+    if (lastPt && Math.hypot(p.x - lastPt.x, p.y - lastPt.y) < 6) return;
     this.trail.push(p);
-    if (!this.reduced && Math.random() < 0.5) {
+    if (!this.reduced && Math.random() < 0.25 && this.particles.length < MAX_PARTICLES) {
       this.particles.push({
         x: p.x,
         y: p.y,
@@ -308,7 +329,8 @@ export class WispEngine {
   // ---------- effects ----------
 
   private burst(x: number, y: number, color: string, n: number) {
-    for (let i = 0; i < n; i++) {
+    const room = Math.max(0, MAX_PARTICLES - this.particles.length);
+    for (let i = 0; i < Math.min(n, room); i++) {
       const a = Math.random() * Math.PI * 2;
       const v = 40 + Math.random() * 160;
       this.particles.push({
@@ -361,7 +383,7 @@ export class WispEngine {
       l.x = nx * this.w;
       l.y = ny * this.h;
       l.tail.unshift({ x: l.x, y: l.y });
-      if (l.tail.length > 10) l.tail.pop();
+      if (l.tail.length > 6) l.tail.pop();
     }
     if (this.phase !== 'intro') {
       this.live = this.live.filter((l) => !l.caught && this.clock - l.s.t < l.s.life);
@@ -476,10 +498,7 @@ export class WispEngine {
       ctx.font = `${p.size}px 'IM Fell English', Georgia, serif`;
       ctx.textAlign = 'center';
       ctx.fillStyle = p.color;
-      ctx.shadowColor = p.color;
-      ctx.shadowBlur = 12;
       ctx.fillText(p.text, p.x, p.y - p.age * 40);
-      ctx.shadowBlur = 0;
     }
     ctx.globalAlpha = 1;
 
@@ -520,16 +539,10 @@ export class WispEngine {
       ctx.arc(p.x, p.y, size * (1 - i / l.tail.length) * 0.8, 0, Math.PI * 2);
       ctx.fill();
     }
-    // glow
+    // glow (cached sprite)
     ctx.globalAlpha = a;
-    const g = ctx.createRadialGradient(l.x, l.y, 0, l.x, l.y, size * 3.2 * pulse);
-    g.addColorStop(0, color);
-    g.addColorStop(0.25, color + 'aa');
-    g.addColorStop(1, color + '00');
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.arc(l.x, l.y, size * 3.2 * pulse, 0, Math.PI * 2);
-    ctx.fill();
+    const gr = size * 3.2 * pulse;
+    ctx.drawImage(glowSprite(color), l.x - gr, l.y - gr, gr * 2, gr * 2);
     // core
     ctx.fillStyle = l.s.kind === 'hex' ? '#2b0a0a' : '#fffaf0';
     ctx.beginPath();
@@ -563,18 +576,23 @@ export class WispEngine {
 
   private drawTrail() {
     const { ctx, trail } = this;
-    if (trail.length < 2) return;
+    const n = trail.length;
+    if (n < 2) return;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
+    const BANDS = 4;
     for (let pass = 0; pass < 2; pass++) {
-      for (let i = 1; i < trail.length; i++) {
-        const k = i / trail.length;
+      ctx.strokeStyle = pass === 0 ? '#7fe3c4' : '#e8fff6';
+      for (let b = 0; b < BANDS; b++) {
+        const from = Math.floor((b / BANDS) * (n - 1));
+        const to = Math.floor(((b + 1) / BANDS) * (n - 1));
+        if (to <= from) continue;
+        const k = (b + 1) / BANDS;
         ctx.globalAlpha = pass === 0 ? k * 0.25 : k * 0.95;
-        ctx.strokeStyle = pass === 0 ? '#7fe3c4' : '#e8fff6';
         ctx.lineWidth = pass === 0 ? 14 * k + 2 : 3 * k + 1;
         ctx.beginPath();
-        ctx.moveTo(trail[i - 1]!.x, trail[i - 1]!.y);
-        ctx.lineTo(trail[i]!.x, trail[i]!.y);
+        ctx.moveTo(trail[from]!.x, trail[from]!.y);
+        for (let i = from + 1; i <= to; i++) ctx.lineTo(trail[i]!.x, trail[i]!.y);
         ctx.stroke();
       }
     }
@@ -599,9 +617,8 @@ export class WispEngine {
     const fx = cx + Math.cos(ang) * r;
     const fy = cy + Math.sin(ang) * r;
     ctx.setLineDash([]);
+    ctx.drawImage(glowSprite('#7fe3c4'), fx - 22, fy - 22, 44, 44);
     ctx.fillStyle = 'rgba(232, 255, 246, 0.9)';
-    ctx.shadowColor = '#7fe3c4';
-    ctx.shadowBlur = 16;
     ctx.beginPath();
     ctx.arc(fx, fy, 6, 0, Math.PI * 2);
     ctx.fill();
