@@ -10,3 +10,5 @@ Running notes for Reddit's developer feedback survey. Each entry: what happened,
    Impact: AI agents and humans following AGENTS.md look for files that don't exist.
 3. **README lists a script that doesn't exist.** README and AGENTS.md mention `npm run type-check` and `npm run test`; package.json only defines `test:types` and `test:unit`.
 4. **Docs site not fetchable by automated tools.** developers.reddit.com/docs pages couldn't be fetched by our AI tooling (host-level refusal), even though `AGENTS.md` points agents at `https://developers.reddit.com/docs/llms.txt`. Had to read the template source on GitHub instead.
+5. **Quickstart says Express, template uses Hono.** The Quickstart ("For this example we chose to use express.JS") and the Template Library ("preinstalled libraries for Devvit, Vite, React, Express…") both say Express, but `devvit-template-react` (0.15.4) ships Hono + `@hono/node-server`. Impact: Express snippets from docs don't drop in.
+6. **Three different Node requirements.** Quickstart: "Node.JS (version 24.18.0+)"; template package.json: `>=24.0.0`; template README: "Node 22". Pick one.
