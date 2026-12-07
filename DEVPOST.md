@@ -45,6 +45,7 @@ Only your first séance counts; after that you can practise freely.
 **Atmosphere:**
 - The window shows the **real moon phase** for the date, and the omen changes the room (blood moon, fog, distant lanterns).
 - Each spirit has a face that looks where it is heading and blinks.
+- **Generative ambient music**, one theme per omen, composed in code: a drone, wind and a slow music box. There are no audio files.
 - Procedurally generated chimes climb a minor pentatonic scale with your combo, with a mute toggle.
 - Phones vibrate briefly on each catch.
 

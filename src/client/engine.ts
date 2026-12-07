@@ -7,6 +7,7 @@ import {
   positionAt,
 } from '../shared/night';
 import type { Night, Spawn } from '../shared/night';
+import { startMusic, stopMusic } from './music';
 import { buzz, sfxCatch, sfxEnd, sfxHex, sfxLantern, sfxStart, unlockAudio } from './sound';
 
 export type RunResult = {
@@ -191,6 +192,7 @@ export class WispEngine {
     this.canvas.removeEventListener('pointercancel', this.onUp);
     window.removeEventListener('resize', this.resize);
     document.removeEventListener('visibilitychange', this.onVisibility);
+    stopMusic(0.5);
   }
 
   private resize = () => {
@@ -212,6 +214,7 @@ export class WispEngine {
   private onDown = (e: PointerEvent) => {
     if (this.phase === 'over') return;
     unlockAudio();
+    startMusic(this.night.omen);
     this.canvas.setPointerCapture(e.pointerId);
     this.drawing = true;
     this.trail = [this.point(e)];
@@ -342,6 +345,7 @@ export class WispEngine {
     if (this.phase === 'over') return;
     this.phase = 'over';
     sfxEnd();
+    stopMusic(3);
     this.drawing = false;
     this.trail = [];
     this.pushHud(true);

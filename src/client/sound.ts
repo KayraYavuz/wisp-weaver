@@ -25,9 +25,19 @@ export const unlockAudio = () => {
   master = ctx.createGain();
   master.gain.value = muted ? 0 : 0.5;
   master.connect(ctx.destination);
+  // silence everything while the post is off-screen
+  document.addEventListener('visibilitychange', () => {
+    if (!ctx) return;
+    if (document.hidden) void ctx.suspend();
+    else void ctx.resume();
+  });
 };
 
 export const isMuted = () => muted;
+
+/** Shared audio graph for the music module (null until unlocked by a gesture). */
+export const audioGraph = (): { ctx: AudioContext; out: GainNode } | null =>
+  ctx && master ? { ctx, out: master } : null;
 
 export const setMuted = (m: boolean) => {
   muted = m;
@@ -85,5 +95,8 @@ export const sfxEnd = () => {
 };
 
 export const buzz = (ms: number) => {
+  // browsers refuse vibration until the frame has had a real tap
+  const activated = (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation;
+  if (activated && !activated.hasBeenActive) return;
   if (typeof navigator.vibrate === 'function') navigator.vibrate(ms);
 };
